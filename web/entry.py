@@ -18,6 +18,7 @@ from werkzeug.datastructures import MultiDict
 from engine import views
 
 from .auth import _safe_next, login_required
+from .calc import evaluate, is_formula
 from .pages import db
 
 bp = Blueprint('entry', __name__)
@@ -49,10 +50,17 @@ def _require_writable(d):
 
 
 def _amount(text, label) -> float:
+    """A plain amount, or as in MMEX a sum (12.50+3*2) rounded to 2 decimals."""
     cleaned = (text or '').replace(',', '').replace(' ', '').strip()
-    if not re.fullmatch(r'\d+(\.\d{1,2})?|\.\d{1,2}', cleaned):
+    if is_formula(cleaned):
+        try:
+            value = round(evaluate(cleaned), 2)
+        except (ValueError, RecursionError):
+            raise FormError(f'{label}: enter an amount, or a sum like 12.50+3*2')
+    elif not re.fullmatch(r'\d+(\.\d{1,2})?|\.\d{1,2}', cleaned):
         raise FormError(f'{label}: enter a positive amount with up to 2 decimals, e.g. 12.50')
-    value = round(float(cleaned), 2)
+    else:
+        value = round(float(cleaned), 2)
     if value <= 0:
         raise FormError(f'{label} must be more than zero')
     return value

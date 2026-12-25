@@ -41,7 +41,7 @@
 
   <div class="row2">
     <label>Amount
-      <input class="amount" name="amount" inputmode="decimal" value="{{ v.amount }}" placeholder="0.00" {% if mode == 'add' %}autofocus{% endif %} required>
+      <input class="amount" name="amount" inputmode="decimal" data-calc value="{{ v.amount }}" placeholder="0.00" {% if mode == 'add' %}autofocus{% endif %} required>
     </label>
     <label>Date
       <input type="date" name="date" value="{{ v.date }}" required>
@@ -90,7 +90,7 @@
     </select>
   </label>
   <label class="only-cross" {% if not cross %}hidden{% endif %}>Amount received by the To account (it uses a different currency)
-    <input name="to_amount" inputmode="decimal" value="{{ v.to_amount }}" placeholder="0.00">
+    <input name="to_amount" inputmode="decimal" data-calc value="{{ v.to_amount }}" placeholder="0.00">
   </label>
 
   <div class="payee-line only-payee" {% if is_transfer %}hidden{% endif %}>

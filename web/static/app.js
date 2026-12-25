@@ -1,6 +1,104 @@
 // mmex_web entry form: show the fields that fit the type, fill the payee's
 // usual category, quick dates and a tag filter. The form also works
 // without this file; the server checks everything again.
+// Amount boxes take sums, as MMEX's do: "12.50+3*2" becomes 18.50 on leaving
+// the box, pressing Enter or tapping the "=" key. The server works it out again (web/calc.py), so
+// this is only for seeing the result; the same rules are followed here.
+(function () {
+  'use strict';
+
+  function evaluate(text) {
+    var clean = text.replace(/[,\s]/g, '');
+    var tokens = clean.match(/\d+(?:\.\d*)?|\.\d+|[-+*\/()]/g) || [];
+    if (!clean || clean.length > 100 || tokens.join('') !== clean || /\/\/|\*\*|--/.test(clean)) return null;
+    var pos = 0;
+    function peek() { return tokens[pos]; }
+    function total() {
+      var value = product();
+      while (peek() === '+' || peek() === '-') value = tokens[pos++] === '+' ? value + product() : value - product();
+      return value;
+    }
+    function product() {
+      var value = signed();
+      while (peek() === '*' || peek() === '/') value = tokens[pos++] === '*' ? value * signed() : value / signed();
+      return value;
+    }
+    function signed() {
+      if (peek() === '-') { pos++; return -primary(); }
+      return primary();
+    }
+    function primary() {
+      var token = tokens[pos++];
+      if (token === '(') {
+        var value = total();
+        return tokens[pos++] === ')' ? value : NaN;
+      }
+      return /\d/.test(token || '') ? Number(token) : NaN;
+    }
+    var result = total();
+    // Dividing by zero gives Infinity here: not a result.
+    return pos === tokens.length && isFinite(result) ? result : null;
+  }
+
+  // An operator or a bracket (a negative number alone is not a sum).
+  function isFormula(text) {
+    return /[-+*\/()]/.test(text.trim().replace(/^-/, ''));
+  }
+
+  // Two decimals, an exact half going to the even digit, as the server rounds.
+  function twoDecimals(value) {
+    if (Number.isInteger(value * 8) && !Number.isInteger(value * 4)) {
+      var low = Math.floor(value * 100);
+      return ((low % 2 === 0 ? low : low + 1) / 100).toFixed(2);
+    }
+    return value.toFixed(2);
+  }
+
+  document.querySelectorAll('input[data-calc]').forEach(function (box) {
+    function calculate() {
+      var formula = isFormula(box.value);
+      var result = formula ? evaluate(box.value) : null;
+      box.classList.toggle('bad', formula && result === null);
+      if (result === null) return;
+      box.value = twoDecimals(result);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    box.addEventListener('blur', calculate);
+    // Red is about the sum as it was: typing clears it.
+    box.addEventListener('input', function () { box.classList.remove('bad'); });
+    box.addEventListener('keydown', function (event) {
+      // Enter works the sum out first; a second Enter saves.
+      if (event.key === 'Enter' && isFormula(box.value)) {
+        event.preventDefault();
+        calculate();
+      }
+    });
+
+    // The phone's number pad has no operators: give them as keys.
+    var keys = document.createElement('span');
+    keys.className = 'calckeys';
+    [['+', '+'], ['−', '-'], ['×', '*'], ['÷', '/'], ['(', '('], [')', ')'], ['=', '=']].forEach(function (key) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = key[0];
+      button.tabIndex = -1;
+      // Keep the box focused, so tapping a key doesn't work the sum out.
+      button.addEventListener('mousedown', function (event) { event.preventDefault(); });
+      button.addEventListener('click', function () {
+        box.focus();
+        if (key[1] === '=') {
+          calculate();
+          return;
+        }
+        box.setRangeText(key[1], box.selectionStart, box.selectionEnd, 'end');
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      keys.appendChild(button);
+    });
+    box.insertAdjacentElement('afterend', keys);
+  });
+})();
+
 (function () {
   'use strict';
   var form = document.querySelector('form.entry');

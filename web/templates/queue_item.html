@@ -122,7 +122,7 @@
     <summary>Edit before approving</summary>
     <form method="post" action="{{ url_for('queue.edit', item_id=item.id) }}" class="entry">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label>Amount <input name="amount" inputmode="decimal" value="{{ '%.2f' | format(edit.amount) if edit.amount is number else edit.amount }}" required></label>
+      <label>Amount <input name="amount" inputmode="decimal" data-calc value="{{ '%.2f' | format(edit.amount) if edit.amount is number else edit.amount }}" required></label>
       <label>Date <input type="date" name="date" value="{{ edit.date }}" required></label>
       <label>Notes <input name="notes" value="{{ edit.notes or '' }}"></label>
       <div class="actions"><button type="submit" class="secondary">Save changes</button></div>

@@ -59,6 +59,9 @@ automation (e.g. a bill fetcher) ──POST /api/queue──► queue ──you 
   - **Recent:** rows recently added, edited or deleted, across all
     accounts. Each row says whether mmex_web wrote it.
   - **New transaction** (phone first): Withdrawal, Deposit, Transfer or Twin.
+    - Amount boxes take sums as MMEX's do (`12.50+3*2`, brackets, `+ - * /`),
+      rounded to 2 decimals; keys for the operators and `=` appear under the
+      box for phone keypads.
     - Payee and category boxes search as you type, recently used first;
       choosing a payee fills in the category it was last used with.
     - Tags: tick any number, or type new ones.
