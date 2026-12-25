@@ -87,6 +87,14 @@ automation (e.g. a bill fetcher) ──POST /api/queue──► queue ──you 
     against a statement is a matter of tapping. Taps less than 15 minutes
     apart, with no other write between, are one History entry and one
     undo. Void rows keep their chip (set V in the edit form).
+  - **Search** (the magnifying glass in the top bar): every account at once, by
+    payee, category, notes, `#tag` or amount, with filters for dates, account,
+    type, status, category, payee, notes, tags and an amount range. The last
+    four match as in MMEX's transaction filter and report (a transfer's amount
+    is the sent one), with two differences: payee takes the same `*` and `?`
+    wildcards as notes, and MMEX's `regex:` isn't offered. It totals money in
+    and out in the base currency at each row's rate, leaving transfers out
+    (with an account chosen, the net with them shows too).
   - **Recurring:** MMEX's scheduled transactions. A list with each one's
     next date (overdue and due-today marked, and counted on the menu), and
     add, edit and delete. **Enter** opens the next occurrence to check or
@@ -201,7 +209,8 @@ automation (e.g. a bill fetcher) ──POST /api/queue──► queue ──you 
       what was left out over the range.
       A chart shows each month's net as a bar, with its 12-month average.
     - **By category:** categories × months with total and average;
-      top-level categories expand to their subcategories. A chart ranks
+      top-level categories expand to their subcategories. Tapping an amount
+      opens Search on the entries behind it. A chart ranks
       spending by category over the range; each row has a small trend line.
     - **Account changes:** how each account type changed by month or by
       year; types expand to their accounts. A chart stacks each type's

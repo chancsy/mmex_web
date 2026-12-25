@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Search · MMEX Web UI{% endblock %}
+{% block content %}
+{% set here = request.full_path if request.query_string else request.path %}
+<div class="heading"><h1>Search</h1></div>
+{% if report %}
+<div class="banner info">As the By category report counts it: <strong>{{ f.cat }}</strong>{% if exact and subcategories %} itself{% endif %}, {{ f.from }} to {{ f.to }}. Transfers and ignored accounts are left out.</div>
+{% endif %}
+<form class="card filters" method="get" action="{{ url_for('pages.search') }}">
+  <label class="grow">Search
+    <input type="search" name="q" value="{{ f.q }}" placeholder="payee, category, notes, #tag or amount" autocapitalize="off" {% if not asked %}autofocus{% endif %}></label>
+  <button type="submit">Search</button>
+  <details class="morefilters" {% if f.more and not report %}open{% endif %}>
+    <summary>More filters</summary>
+    <div>
+      <label class="grow">Payee <input name="payee" list="payee-list" value="{{ f.payee }}" placeholder="whole name, or bak*" autocapitalize="off"></label>
+      <label class="grow">Notes <input name="notes" value="{{ f.notes }}" placeholder="whole note, or *lunch*" autocapitalize="off"></label>
+      <p class="hint">Payee and Notes match the whole text: <code>*</code> is any text, <code>?</code> one character. <code>*lunch*</code> contains, <code>lunch*</code> starts with, <code>*lunch</code> ends with.</p>
+      <label class="grow">Tags <input name="tag" list="tag-list" value="{{ f.tag }}" placeholder="all of them; | for either" autocapitalize="off"></label>
+      <div class="pair">
+        <label>Amount from <input name="min" value="{{ f.min }}" inputmode="decimal" pattern="[0-9][0-9,]*(\.[0-9]*)?|\.[0-9]+"></label>
+        <label>Amount to <input name="max" value="{{ f.max }}" inputmode="decimal" pattern="[0-9][0-9,]*(\.[0-9]*)?|\.[0-9]+"></label>
+      </div>
+      <div class="pair">
+        <label>Date from <input type="date" name="from" value="{{ f.from }}"></label>
+        <label>Date to <input type="date" name="to" value="{{ f.to }}"></label>
+      </div>
+      <label>Account
+        <select name="account">
+          <option value="">All accounts</option>
+          {% for a in accounts %}<option value="{{ a.id }}" {% if f.account == a.id %}selected{% endif %}>{{ a.name }}{% if a.status != 'Open' %} ({{ a.status }}){% endif %}</option>{% endfor %}
+        </select></label>
+      <label>Type
+        <select name="type">
+          <option value="">Any type</option>
+          {% for t in types %}<option {% if f.type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select></label>
+      <label>Status
+        <select name="status">
+          {% for s in status_filters %}<option value="{{ s }}" {% if f.status == s %}selected{% endif %}>{{ {'all': 'Any', 'unreconciled': 'Not reconciled', 'blank': 'Unflagged', 'R': 'Reconciled (R)', 'F': 'Follow up (F)', 'V': 'Void (V)'}[s] }}</option>{% endfor %}
+        </select></label>
+      <label class="grow">Category <input name="cat" list="category-list" value="{{ f.cat }}" placeholder="with its subcategories"></label>
+    </div>
+  </details>
+  {% if asked %}<a class="small" href="{{ url_for('pages.search') }}">Clear</a>{% endif %}
+</form>
+<datalist id="payee-list">{% for p in payees %}<option value="{{ p }}">{% endfor %}</datalist>
+<datalist id="tag-list">{% for t in tags %}<option value="{{ t }}">{% endfor %}</datalist>
+<datalist id="category-list">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+
+{% if not asked %}
+<p class="small muted">Searches every account, closed ones included. Each word must match, e.g. <em>bakery 2026</em> or <em>#holiday</em>.</p>
+{% else %}
+<section class="card totals">
+  <div><span class="label">Money in</span><span class="num pos">{{ totals.in | money(base) }}</span></div>
+  <div><span class="label">Money out</span><span class="num neg">{{ (-totals.out) | money(base) }}</span></div>
+  <div><span class="label">Net</span><span class="num big {{ 'neg' if totals.net < -0.005 }}">{{ totals.net | money(base) }}</span></div>
+  {% if f.account and totals.transfer_count %}
+  <div><span class="label">Net with transfers</span><span class="num {{ 'neg' if totals.net + totals.transfers < -0.005 }}">{{ (totals.net + totals.transfers) | money(base) }}</span></div>
+  {% endif %}
+</section>
+<p class="small muted">{{ total }} transaction{{ '' if total == 1 else 's' }}{% if pages > 1 %} · page {{ page }} of {{ pages }}{% endif %} · newest first{% if totals.transfer_count and not f.account %} · {{ totals.transfer_count }} transfer{{ '' if totals.transfer_count == 1 else 's' }} not in the totals{% endif %}</p>
+{% if split_shown %}<p class="small muted">A split row shows its full amount; only its lines that match are counted.</p>{% endif %}
+<ul class="txns">
+  {% for r in rows %}
+  {% with cur=r.currency, show_balance=false, show_account=true %}{% include '_row.html' %}{% endwith %}
+  {% else %}
+  <li class="empty">Nothing matches.</li>
+  {% endfor %}
+</ul>
+{% if pages > 1 %}
+<nav class="pager">
+  {% if page > 1 %}<a href="{{ url_for('pages.search', page=page - 1, **args) }}">← Newer</a>{% endif %}
+  {% if page < pages %}<a href="{{ url_for('pages.search', page=page + 1, **args) }}">Older →</a>{% endif %}
+</nav>
+{% endif %}
+{% endif %}
+{% endblock %}
