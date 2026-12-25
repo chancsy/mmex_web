@@ -546,3 +546,7 @@ button.chartline-add { margin-top: .6rem; }
 form.settings .cattree label.depth1 { padding-left: 1.4rem; }
 form.settings .cattree label.depth2 { padding-left: 2.8rem; }
 form.settings .cattree label.depth3 { padding-left: 4.2rem; }
+
+/* MMEX favourite, before the account's name: coloured as a warning, since changing it writes to the MMEX file */
+.favstar { display: inline-block; color: var(--warn-text); padding: 0 .4rem 0 0; line-height: 1; }
+a.favstar:hover { text-decoration: none; }

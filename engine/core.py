@@ -33,6 +33,8 @@ Plan format: {"ops": [op, ...]}, applied in order, all or nothing.
         # A check: fails when the account already has a live row in that
         # range (e.g. this month's bill). Put it before the add it guards.
 
+    {"op": "account_favorite", "account": NAME, "favorite": true | false}
+
 Any op may carry "why": TEXT, the sender's reason for it, shown to a
 reviewer next to what the op does; it changes nothing in the DB.
 
@@ -607,7 +609,8 @@ class Applier:
         before = {}
         from . import schedules  # imports this module
         handlers = {'add': self.op_add, 'update': self.op_update, 'delete': self.op_delete,
-                    'flag': self.op_flag, 'check': self.op_check, 'absent': self.op_absent}
+                    'flag': self.op_flag, 'check': self.op_check, 'absent': self.op_absent,
+                    'account_favorite': self.op_account_favorite}
         handlers.update({name: partial(fn, self) for name, fn in schedules.OPS.items()})
         for i, spec in enumerate(ops, 1):
             what = f'op {i} ({spec.get("op") if isinstance(spec, dict) else "?"})'
@@ -628,6 +631,23 @@ class Applier:
             for acct in self.touched:
                 before.setdefault(acct, None)
         return before
+
+    def op_account_favorite(self, spec, what):
+        """Set or clear an account's favourite flag, MMEX's FAVORITEACCT."""
+        account = self.ref.account(spec.get('account'), what, allow_closed=True)
+        wanted = spec.get('favorite')
+        if not isinstance(wanted, bool):
+            raise PlanError(f'{what}: favorite must be true or false')
+        before = self.conn.execute('SELECT FAVORITEACCT FROM ACCOUNTLIST_V1 WHERE ACCOUNTID = ?',
+                                   (account['id'],)).fetchone()[0]
+        if ((before or '').upper() == 'TRUE') == wanted:
+            raise PlanError(f'{what}: {account["name"]} {"is already" if wanted else "isn\'t"} a favourite')
+        after = 'TRUE' if wanted else 'FALSE'
+        self.conn.execute('UPDATE ACCOUNTLIST_V1 SET FAVORITEACCT = ? WHERE ACCOUNTID = ?', (after, account['id']))
+        self.journal.append({'op': 'account_favorite', 'id': account['id'], 'name': account['name'],
+                             'before': before, 'after': after})
+        self.preview.append(f'~ {account["name"]}: {"added to" if wanted else "removed from"} favourites')
+        self.events.append({'kind': 'account_favorite', 'account': account['name'], 'favorite': wanted})
 
     def accounts_for(self, spec) -> list:
         ids = []
@@ -729,6 +749,12 @@ def undo_entries(conn, schema, entries, force) -> tuple:
                               LASTUPDATEDTIME=change['old_updated'])
                 restore(change['id'], target)
             lines.append(f'restored status on {len(entry["changes"])} flagged row(s)')
+        elif op == 'account_favorite':
+            found = conn.execute('SELECT FAVORITEACCT FROM ACCOUNTLIST_V1 WHERE ACCOUNTID = ?', (entry['id'],)).fetchone()
+            same(found[0] if found else None, entry['after'], f'favourite of {entry["name"]}')
+            conn.execute('UPDATE ACCOUNTLIST_V1 SET FAVORITEACCT = ? WHERE ACCOUNTID = ?', (entry['before'], entry['id']))
+            journal.append(dict(entry, before=found[0] if found else None, after=entry['before']))
+            lines.append(f'restored the favourite setting of {entry["name"]}')
         elif op == 'schedule':
             line, redo = schedules.restore(conn, schema, entry, force)
             lines.append(line)

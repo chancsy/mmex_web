@@ -104,6 +104,8 @@ automation (e.g. a bill fetcher) ──POST /api/queue──► queue ──you 
       as suggested or automated (that setting is kept for MMEX).
     - One with split categories, attachments or custom fields is left to
       desktop MMEX.
+  - **Favourites:** an account's page can add or remove MMEX's favourite
+    star. It changes the MMEX file, so it asks first, and it's in History.
   - **Recent:** rows recently added, edited or deleted, across all
     accounts. Each row says whether mmex_web wrote it.
   - **New transaction** (phone first): Withdrawal, Deposit, Transfer or Twin.

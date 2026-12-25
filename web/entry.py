@@ -158,6 +158,36 @@ def _flash_result(result):
         flash(f'Warning: {w}.', 'info')
 
 
+@bp.route('/account/<int:account_id>/favourite', methods=['GET', 'POST'])
+@login_required
+def favourite(account_id):
+    """Add or remove MMEX's favourite star, after saying that it changes the
+    MMEX file. ?to=1 adds, to=0 removes."""
+    d = db()
+    account = d.ref.accounts.get(account_id)
+    if not account:
+        abort(404)
+    _require_writable(d)
+    to = request.values.get('to')
+    if to not in ('0', '1'):
+        abort(400, 'to must be 0 or 1')
+    wanted = to == '1'
+    back = url_for('pages.register', account_id=account_id)
+    if request.method == 'GET':
+        return render_template('favourite.html', account=account, wanted=wanted, banners=d.banners)
+    row = d.conn.execute('SELECT FAVORITEACCT FROM ACCOUNTLIST_V1 WHERE ACCOUNTID = ?', (account_id,)).fetchone()
+    if ((row[0] or '').upper() == 'TRUE') == wanted:  # a second tap: already done
+        return redirect(back)
+    op = {'op': 'account_favorite', 'account': account['name'], 'favorite': wanted}
+    result, write_id = writer().write({'ops': [op]}, action='edit')
+    if not result.ok:
+        flash(_engine_error(result.error), 'error')
+    else:
+        _flash_result(result)
+        _saved_message(write_id, f'{"Added to" if wanted else "Removed from"} favourites.')
+    return redirect(back)
+
+
 def _picker_context(d, values):
     data = views.picker(d.conn, d.ref)
     accounts = list(data['accounts'])
