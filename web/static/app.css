@@ -237,6 +237,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); bor
 .history > li:first-child { border-top: 0; }
 .history .hrow { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .history .date { font-size: .85rem; color: var(--muted); }
+/* recurring */
+.chip.due { background: var(--warn-bg); color: var(--warn-text); font-weight: 650; }
+.sched .actions { margin-top: .4rem; gap: 1rem; }
 .history .summary { margin-top: .15rem; overflow-wrap: anywhere; }
 .history .undone .summary { text-decoration: line-through; color: var(--muted); }
 .history details { margin-top: .3rem; }

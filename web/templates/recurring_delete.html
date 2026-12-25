@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Delete recurring transaction · MMEX Web UI{% endblock %}
+{% block content %}
+<section class="card narrow wide">
+  <h1>Delete this recurring transaction?</h1>
+  <dl class="detail">
+    <dt>Next due</dt><dd>{{ s.due_date }}</dd>
+    <dt>Account</dt><dd>{{ s.account }}</dd>
+    <dt>{{ 'To account' if s.type == 'Transfer' else 'Payee' }}</dt><dd>{{ s.to_account if s.type == 'Transfer' else s.payee }}</dd>
+    <dt>Amount</dt><dd>{{ s.amount | money(currency) }}</dd>
+    <dt>Category</dt><dd>{{ s.category }}</dd>
+    {% if s.notes %}<dt>Notes</dt><dd class="pre">{{ s.notes }}</dd>{% endif %}
+  </dl>
+  <p class="small muted">Transactions already entered from it stay. MMEX has no trash for recurring transactions, but History here can undo this.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="orig" value="{{ orig }}">
+    <div class="actions">
+      <button type="submit" class="danger">Delete</button>
+      <a class="small" href="{{ url_for('recurring.index') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -37,6 +37,7 @@ def build_db(path, legacy=False, version=21):
     if legacy:
         conn.execute('ALTER TABLE CHECKINGACCOUNT_V1 ADD COLUMN SUBCATEGID integer')
         conn.execute('ALTER TABLE PAYEE_V1 ADD COLUMN SUBCATEGID integer')
+        conn.execute('ALTER TABLE BILLSDEPOSITS_V1 ADD COLUMN SUBCATEGID integer')
     conn.execute(f'PRAGMA user_version = {version}')
     conn.executemany('INSERT INTO INFOTABLE_V1 (INFONAME, INFOVALUE) VALUES (?, ?)',
                      [('ISUSED', 'FALSE'), ('UID', 'test-db-' + ('legacy' if legacy else 'fresh'))])

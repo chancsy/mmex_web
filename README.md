@@ -56,6 +56,15 @@ automation (e.g. a bill fetcher) ──POST /api/queue──► queue ──you 
     against a statement is a matter of tapping. Taps less than 15 minutes
     apart, with no other write between, are one History entry and one
     undo. Void rows keep their chip (set V in the edit form).
+  - **Recurring:** MMEX's scheduled transactions. A list with each one's
+    next date (overdue and due-today marked, and counted on the menu), and
+    add, edit and delete. **Enter** opens the next occurrence to check or
+    change, adds the transaction and moves on; **Skip** only moves on.
+    - Repeat intervals and date stepping follow MMEX.
+    - Nothing is added on its date by itself, including entries MMEX marks
+      as suggested or automated (that setting is kept for MMEX).
+    - One with split categories, attachments or custom fields is left to
+      desktop MMEX.
   - **Recent:** rows recently added, edited or deleted, across all
     accounts. Each row says whether mmex_web wrote it.
   - **New transaction** (phone first): Withdrawal, Deposit, Transfer or Twin.

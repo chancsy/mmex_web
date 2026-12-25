@@ -7,7 +7,7 @@ import sqlite3
 
 from flask import Blueprint, abort, current_app, g, render_template, request
 
-from engine import core, dbfile, reports, views
+from engine import core, dbfile, reports, schedules, views
 from engine.schema import SchemaError, check
 
 from .auth import login_required
@@ -54,6 +54,15 @@ def db() -> ReadDb:
             d.banners.append(('info', d.write_block))
         g.mmex_db = d
     return g.mmex_db
+
+
+def recurring_due() -> int:
+    """Recurring transactions due today or overdue, for the menu's badge.
+    0 when the database can't be read: the page itself says why."""
+    try:
+        return schedules.due_count(db().conn, datetime.date.today())
+    except (OSError, sqlite3.Error):
+        return 0
 
 
 def can_write() -> bool:
