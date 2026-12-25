@@ -21,6 +21,37 @@ conflicts. mmex_web runs next to the file and does every write itself:
 - **Your entries** from a phone or browser go straight in.
 - **Entries from automation** wait in a queue until you approve them.
 
+## What it adds to MMEX
+
+Things the desktop app doesn't do itself (MMEX's separate mobile and web
+companions aren't compared here):
+
+- **Use it from any browser**, laid out for a phone first. Nothing to
+  install on the device, and the database file stays on the server.
+- **An approval queue for automation:** other programs send changes through
+  a JSON API, and you see every row and the balances before and after before
+  anything is written. A batch can carry checks, such as an expected balance
+  or "this bill isn't entered yet".
+- **Undo:** changes to transactions and recurring entries made here are
+  listed in History, each with an Undo. MMEX can bring back a deleted
+  transaction, but not reverse an edit.
+- **Twin entries:** one purchase saved as two rows in one step, for spending
+  paid on another account's behalf.
+- **Duplicate warning:** entering the same amount on the same account within
+  3 days asks you to confirm.
+- **Hide balances:** one tap swaps every balance and total for dots.
+- **Extra report views:** net worth split into Total, Liquid and Investment,
+  with how much of the change came only from exchange rates; your own chart
+  lines that add accounts to these or take them out; and categories left out
+  of income vs expenses.
+- **Scriptable writes:** a command line that previews, applies and undoes
+  JSON plans.
+- **Care for a synced file:** integrity-checked backups are taken as the app
+  writes, and you're warned when a sync conflict copy sits next to the
+  database.
+
+It doesn't replace desktop MMEX, which you can keep using on the same file.
+
 ## How it works
 
 ```
