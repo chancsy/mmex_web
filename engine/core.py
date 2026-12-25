@@ -42,6 +42,7 @@ friendly() returns them); otherwise the op is refused with ExpectError.
 
 import datetime
 import time
+from functools import partial
 
 CATEG_DELIM = ':'
 TRANSFER_CATEGORY = 'Transfer'
@@ -423,11 +424,14 @@ class Applier:
         return link_ids
 
     def check_expect(self, row, expect, what):
+        if expect:
+            self.check_expect_view(self.view(row), expect, what)
+
+    def check_expect_view(self, current, expect, what):
         if not expect:
             return
         if not isinstance(expect, dict):
             raise PlanError(f'{what}: expect must be an object')
-        current = self.view(row)
         for key, want in expect.items():
             have = current.get(key)
             if key in ('amount', 'to_amount'):
@@ -458,6 +462,9 @@ class Applier:
         cols = self.resolve_fields(spec, what, create_payee=bool(spec.get('create_payee')))
         cols['STATUS'] = self.resolve_status(spec.get('status', ''), ADD_STATUSES, what)
         tag_ids = self.resolve_tags(spec.get('tags', []), what, create=bool(spec.get('create_tags')))
+        self.insert_transaction(cols, tag_ids, spec, what)
+
+    def insert_transaction(self, cols, tag_ids, spec, what, followup=-1, color=-1):
         dups = find_duplicates(self.conn, cols)
         if dups and not spec.get('allow_duplicate'):
             shown = '; '.join(describe(self.view(self.row(d))) + f' (id {d})' for d in dups)
@@ -466,7 +473,7 @@ class Applier:
         cols.setdefault('NOTES', '')
         cols.setdefault('TRANSACTIONNUMBER', '')
         # GUI defaults, as seen on every recent MMEX-written row.
-        cols.update({'FOLLOWUPID': -1, 'LASTUPDATEDTIME': utc_now_str(), 'DELETEDTIME': '', 'COLOR': -1})
+        cols.update({'FOLLOWUPID': followup, 'LASTUPDATEDTIME': utc_now_str(), 'DELETEDTIME': '', 'COLOR': color})
         cols.update({c: None for c in self.schema.legacy(TRANS)})
         names = self.schema.cols(TRANS)
         self.conn.execute(f'INSERT INTO {TRANS} ({", ".join(names)}) VALUES ({", ".join("?" * len(names))})',
@@ -598,8 +605,10 @@ class Applier:
         if not isinstance(ops, list) or not ops:
             raise PlanError('plan must be {"ops": [...]} with at least one op')
         before = {}
+        from . import schedules  # imports this module
         handlers = {'add': self.op_add, 'update': self.op_update, 'delete': self.op_delete,
                     'flag': self.op_flag, 'check': self.op_check, 'absent': self.op_absent}
+        handlers.update({name: partial(fn, self) for name, fn in schedules.OPS.items()})
         for i, spec in enumerate(ops, 1):
             what = f'op {i} ({spec.get("op") if isinstance(spec, dict) else "?"})'
             if not isinstance(spec, dict) or spec.get('op') not in handlers:
@@ -662,6 +671,7 @@ def undo_entries(conn, schema, entries, force) -> tuple:
     - a restored row becomes an `update` entry (from the state undo found
       to the state it restored)
     - a removed payee or tag becomes `remove_payee` / `remove_tag`"""
+    from . import schedules  # imports this module
     lines, journal = [], []
     names = schema.cols(TRANS)
 
@@ -719,8 +729,13 @@ def undo_entries(conn, schema, entries, force) -> tuple:
                               LASTUPDATEDTIME=change['old_updated'])
                 restore(change['id'], target)
             lines.append(f'restored status on {len(entry["changes"])} flagged row(s)')
+        elif op == 'schedule':
+            line, redo = schedules.restore(conn, schema, entry, force)
+            lines.append(line)
+            journal.append(redo)
         elif op == 'create_payee':
-            used = conn.execute(f'SELECT COUNT(*) FROM {TRANS} WHERE PAYEEID = ?', (entry['payee_id'],)).fetchone()[0]
+            used = sum(conn.execute(f'SELECT COUNT(*) FROM {table} WHERE PAYEEID = ?', (entry['payee_id'],)).fetchone()[0]
+                       for table in (TRANS, schedules.TABLE))
             if used:
                 lines.append(f'kept payee "{entry["name"]}" (now used by {used} row(s))')
             else:

@@ -56,6 +56,12 @@ def summarize(events) -> str:
             parts.append(f'Edited {describe(e["after"])}' + (f' ({", ".join(changed)})' if changed else ''))
         elif e['kind'] == 'flag':
             parts.append(f'Flagged {len(e["ids"])} row(s) in {e["account"]} as {e["status"]}')
+        elif e['kind'] in ('schedule_add', 'schedule_update', 'schedule_delete'):
+            verb = {'schedule_add': 'Added', 'schedule_update': 'Edited', 'schedule_delete': 'Deleted'}[e['kind']]
+            parts.append(f'{verb} recurring {e["label"]}')
+        elif e['kind'] == 'schedule_advance':
+            parts.append(f'{e["action"].capitalize()} recurring {e["label"]}, '
+                         + (f'next due {e["next_due"]}' if e['next_due'] else 'the last one'))
     return '; '.join(parts) or 'No change'
 
 

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Recurring · MMEX Web UI{% endblock %}
+{% block content %}
+<div class="heading">
+  <h1>Recurring</h1>
+  {% if can_write() %}<a class="button" href="{{ url_for('recurring.new') }}">+ New recurring</a>{% endif %}
+</div>
+<p class="small muted">Nothing is added on its date by itself. <strong>Enter</strong> adds the transaction and moves to the next date; <strong>Skip</strong> only moves on. Both can be undone in History.</p>
+<ul class="history">
+  {% for s in items %}
+  <li class="sched">
+    <div class="hrow">
+      <span class="date">{{ s.due_date }}</span>
+      {% if s.due_days < 0 %}<span class="chip due">{{ -s.due_days }} day{{ 's' if s.due_days != -1 }} overdue</span>
+      {% elif s.due_days == 0 %}<span class="chip due">due today</span>
+      {% else %}<span class="chip">in {{ s.due_days }} day{{ 's' if s.due_days != 1 }}</span>{% endif %}
+      <span class="chip">{{ frequencies[s.freq].replace('X', s.count | string) if s.freq in has_x else frequencies[s.freq] }}</span>
+      {% if s.freq and s.freq not in has_x and s.count > 0 %}<span class="chip">{{ s.count }} left</span>{% endif %}
+      {% if s.mode %}<span class="chip" title="Set in MMEX. It still waits for Enter here.">{{ modes[s.mode] }}</span>{% endif %}
+    </div>
+    <div class="summary">
+      <strong>{{ ('→ ' ~ s.to_account) if s.type == 'Transfer' else s.payee }}</strong>
+      <span class="num {{ 'neg' if s.type != 'Deposit' else 'pos' }}">{{ (s.amount if s.type == 'Deposit' else -s.amount) | money(s.currency) }}</span>
+    </div>
+    <div class="small muted">{{ s.account }} · {{ s.type }} · {{ s.category }}{% if s.date != s.due_date %} · payment date {{ s.date }}{% endif %}{% if s.notes %} · “{{ s.notes }}”{% endif %}{% for t in s.tags %} <span class="tag">#{{ t }}</span>{% endfor %}</div>
+    {% if s.extras %}<div class="small muted">Has {{ s.extras | join(', ') }}: use desktop MMEX to enter or change it.</div>{% endif %}
+    {% if can_write() %}
+    <div class="actions">
+      {% if not s.extras %}<a class="button" href="{{ url_for('recurring.enter', sched_id=s.id) }}">Enter…</a>{% endif %}
+      <form method="post" action="{{ url_for('recurring.skip', sched_id=s.id) }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="orig" value="{{ s.orig }}">
+        <button type="submit" class="link">Skip{{ ' (removes it)' if s.last }}</button>
+      </form>
+      {% if not s.extras %}<a class="small" href="{{ url_for('recurring.edit', sched_id=s.id) }}">Edit</a>{% endif %}
+    </div>
+    {% endif %}
+  </li>
+  {% else %}
+  <li class="empty">No recurring transactions.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

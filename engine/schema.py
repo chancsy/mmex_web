@@ -26,6 +26,13 @@ REQUIRED_COLUMNS = {
     'TAG_V1': ('TAGID', 'TAGNAME', 'ACTIVE'),
     'TAGLINK_V1': ('TAGLINKID', 'REFTYPE', 'REFID', 'TAGID'),
     'INFOTABLE_V1': ('INFONAME', 'INFOVALUE'),
+    'BILLSDEPOSITS_V1': ('BDID', 'ACCOUNTID', 'TOACCOUNTID', 'PAYEEID', 'TRANSCODE', 'TRANSAMOUNT', 'STATUS',
+                         'TRANSACTIONNUMBER', 'NOTES', 'CATEGID', 'TRANSDATE', 'FOLLOWUPID', 'TOTRANSAMOUNT',
+                         'REPEATS', 'NEXTOCCURRENCEDATE', 'NUMOCCURRENCES', 'COLOR'),
+    # Only looked at: a schedule with any of these is left to MMEX.
+    'BUDGETSPLITTRANSACTIONS_V1': ('TRANSID',),
+    'ATTACHMENT_V1': ('REFTYPE', 'REFID'),
+    'CUSTOMFIELDDATA_V1': ('REFID',),
 }
 
 # Dropped from the fresh schema but still present in upgraded DBs. Written
@@ -33,6 +40,7 @@ REQUIRED_COLUMNS = {
 LEGACY_NULL_COLUMNS = {
     'CHECKINGACCOUNT_V1': ('SUBCATEGID',),
     'PAYEE_V1': ('SUBCATEGID',),
+    'BILLSDEPOSITS_V1': ('SUBCATEGID',),
 }
 
 

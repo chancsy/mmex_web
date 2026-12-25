@@ -123,6 +123,9 @@ def submit():
     ops = body.get('ops')
     if not isinstance(ops, list) or not ops:
         abort(400, '"ops" must be a non-empty list of plan ops')
+    # Recurring transactions are managed in the app only.
+    if any(isinstance(op, dict) and str(op.get('op', '')).startswith('schedule_') for op in ops):
+        abort(400, 'schedule ops can\'t be queued')
     plan = {'ops': ops}
     summary = body.get('summary')
     if summary is not None and not isinstance(summary, str):

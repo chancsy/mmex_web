@@ -34,6 +34,7 @@
       {% if can_write() %}{% if request.endpoint == 'pages.register' %}{% set nav_here = request.full_path if request.query_string else request.path %}<a class="button" href="{{ url_for('entry.new', account=request.view_args.account_id, next=nav_here) }}">+ New</a>{% else %}<a class="button" href="{{ url_for('entry.new') }}" {% if request.endpoint == 'entry.new' %}aria-current="page"{% endif %}>+ New</a>{% endif %}{% endif %}
       <a href="{{ url_for('pages.recent') }}" {% if request.endpoint == 'pages.recent' %}aria-current="page"{% endif %}>Recent</a>
       {% set waiting = queue_pending() %}<a href="{{ url_for('queue.index') }}" {% if request.endpoint and request.endpoint.startswith('queue.') %}aria-current="page"{% endif %}>Queue{% if waiting %}<span class="badge" title="{{ waiting }} waiting">{{ waiting }}</span>{% endif %}</a>
+      {% set due = recurring_due() %}<a href="{{ url_for('recurring.index') }}" {% if request.endpoint and request.endpoint.startswith('recurring.') %}aria-current="page"{% endif %}>Recurring{% if due %}<span class="badge" title="{{ due }} due">{{ due }}</span>{% endif %}</a>
       <a href="{{ url_for('entry.history') }}" {% if request.endpoint in ('entry.history', 'entry.undo') %}aria-current="page"{% endif %}>History</a>
       <a href="{{ url_for('reports.index') }}" {% if request.endpoint and request.endpoint.startswith('reports.') %}aria-current="page"{% endif %}>Reports</a>
       <a href="{{ url_for('rates.index') }}" {% if request.endpoint in ('rates.index', 'rates.day') %}aria-current="page"{% endif %}>Rates</a>

@@ -17,7 +17,7 @@ from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import safe_join
 
-from . import api, auth, entry, pages, queue as queue_page, rates as rates_page, reports as reports_page, secrets_file, \
+from . import api, auth, entry, pages, queue as queue_page, rates as rates_page, recurring, reports as reports_page, secrets_file, \
     settings as settings_page
 from .config import Settings
 from .store import Store
@@ -123,6 +123,7 @@ def create_app(settings=None):
     app.register_blueprint(rates_page.bp)
     app.register_blueprint(queue_page.bp)
     app.register_blueprint(reports_page.bp)
+    app.register_blueprint(recurring.bp)
     app.jinja_env.filters['money'] = _money
     app.jinja_env.filters['localtime'] = _localtime
     app.jinja_env.filters['secret'] = _secret
@@ -133,6 +134,7 @@ def create_app(settings=None):
         return {'logged_in': auth.logged_in, 'can_write': pages.can_write, 'next_url': _next_url, 'asset': assets.url,
                 'theme': settings_page.theme, 'flag_button': entry.flag_button,
                 'queue_pending': lambda: store.queue_summary()['pending'] if auth.logged_in() else 0,
+                'recurring_due': lambda: pages.recurring_due() if auth.logged_in() else 0,
                 'balances_hidden': lambda: auth.logged_in() and store.prefs()['hide_balances']}
 
     @app.get('/healthz')
