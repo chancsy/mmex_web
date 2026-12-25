@@ -8,6 +8,7 @@ here, show in History and can be undone there.
 
 import datetime
 import json
+import re
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from werkzeug.datastructures import MultiDict
@@ -24,6 +25,7 @@ bp = Blueprint('recurring', __name__, url_prefix='/recurring')
 # double tap on Skip) is refused.
 EXPECT_FIELDS = ('date', 'due_date', 'type', 'account', 'amount', 'category', 'notes', 'status', 'number', 'tags',
                  'payee', 'to_account', 'to_amount', 'mode', 'freq', 'count')
+_ISO = re.compile(r'\d{4}-\d{2}-\d{2}')
 STALE = 'This recurring transaction has changed since the page was loaded. Check it and try again.'
 
 
@@ -88,6 +90,9 @@ def _render(d, mode, values, sched=None, error=None, duplicates=None, late=False
                  'confirm_duplicate': warned and (bool(duplicates) or bool(request.form.get('confirm_duplicate')))}
     return render_template('recurring_form.html', mode=mode, v=values, sched=sched, error=error,
                            duplicates=duplicates, late=late, confirmed=confirmed, statuses=statuses, types=TYPES,
+                           notes_preview=(schedules.fill_notes(values['notes'], values['date'])
+                                          if _ISO.fullmatch(values['date']) else values['notes']),
+                           notes_auto=request.form.get('notes_auto', values['notes']),
                            frequencies=repeat.FREQUENCIES, has_x=repeat.HAS_X, modes=repeat.MODES,
                            orig=request.form.get('orig') or (json.dumps(_expect(sched)) if sched else ''),
                            banners=d.banners, **ctx), status
@@ -184,7 +189,9 @@ def enter(sched_id):
     if sched['extras']:
         return _refused(sched)
     if request.method == 'GET':
-        return _render(d, 'enter', _values_of(sched), sched=sched)
+        values = _values_of(sched)
+        values['notes'] = schedules.fill_notes(values['notes'], values['date'])
+        return _render(d, 'enter', values, sched=sched)
 
     values = _form_values()
     try:

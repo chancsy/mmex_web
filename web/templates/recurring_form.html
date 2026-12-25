@@ -32,6 +32,8 @@
 <form method="post" class="card entry" autocomplete="off" novalidate action="{{ action }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if orig %}<input type="hidden" name="orig" value="{{ orig }}">{% endif %}
+  {# The notes as last filled from the date: while they're still that, they follow it. #}
+  {% if mode == 'enter' %}<input type="hidden" name="notes_auto" value="{{ notes_auto }}">{% endif %}
   {% if late or confirmed.confirm_late %}<input type="hidden" name="confirm_late" value="1">{% endif %}
   {% if duplicates or confirmed.confirm_duplicate %}<input type="hidden" name="confirm_duplicate" value="1">{% endif %}
 
@@ -107,8 +109,12 @@
   </label>
 
   <label><span class="notes-label">Notes</span>
-    <textarea name="notes" rows="2">{{ v.notes }}</textarea>
+    <textarea name="notes" rows="2"{% if mode == 'enter' %} data-template="{{ sched.notes }}"{% endif %}>{{ v.notes }}</textarea>
   </label>
+  {% if mode != 'enter' %}
+  <p class="small muted tight"><code>{YYYY}</code> = year, <code>{MM}</code> = month, from the payment date.</p>
+  <p class="small tight" data-notes-preview{% if notes_preview == v.notes %} hidden{% endif %}>Will enter as: <strong>{{ notes_preview }}</strong></p>
+  {% endif %}
 
   <fieldset class="tagpick">
     <legend>Tags</legend>

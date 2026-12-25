@@ -103,6 +103,12 @@ def _describe(v) -> str:
     return f'{describe(v)} [{every}; due {v["due_date"]}]'
 
 
+def fill_notes(notes, date) -> str:
+    """{YYYY} and {MM} in a schedule's notes, from the date the transaction
+    is entered with. The schedule itself keeps them."""
+    return (notes or '').replace('{YYYY}', date[:4]).replace('{MM}', date[5:7])
+
+
 def _live(a, spec, what) -> dict:
     row = fetch(a.conn, a.schema, spec.get('id'))
     if row is None:
@@ -241,6 +247,7 @@ def op_enter(a, spec, what):
     cols['STATUS'] = a.resolve_status(spec.get('status', ''), SCHEDULE_STATUSES, what)
     tag_ids = a.resolve_tags(spec.get('tags', []), what, create=bool(spec.get('create_tags')))
     cols['TRANSDATE'] = cols['TRANSDATE'][:10] + ((row['TRANSDATE'] or '')[10:] or 'T00:00:00')
+    cols['NOTES'] = fill_notes(cols.get('NOTES'), cols['TRANSDATE'])
     a.insert_transaction(cols, tag_ids, spec, what, followup=row['FOLLOWUPID'], color=row['COLOR'])
     _move_on(a, row, 'entered', what)
 

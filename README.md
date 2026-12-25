@@ -37,6 +37,8 @@ companions aren't compared here):
   transaction, but not reverse an edit.
 - **Twin entries:** one purchase saved as two rows in one step, for spending
   paid on another account's behalf.
+- **Placeholders in recurring notes:** `{YYYY}` and `{MM}` fill in from the
+  payment date.
 - **Duplicate warning:** entering the same amount on the same account within
   3 days asks you to confirm.
 - **Hide balances:** one tap swaps every balance and total for dots.
@@ -92,6 +94,8 @@ automation (e.g. a bill fetcher) ──POST /api/queue──► queue ──you 
     add, edit and delete. **Enter** opens the next occurrence to check or
     change, adds the transaction and moves on; **Skip** only moves on.
     - Repeat intervals and date stepping follow MMEX.
+    - `{YYYY}` and `{MM}` in the notes become the year and month of the
+      payment date when it's entered. (Desktop MMEX leaves them as typed.)
     - Nothing is added on its date by itself, including entries MMEX marks
       as suggested or automated (that setting is kept for MMEX).
     - One with split categories, attachments or custom fields is left to

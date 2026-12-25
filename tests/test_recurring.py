@@ -210,6 +210,12 @@ class EngineTests(unittest.TestCase):
         self.run_op(rent(op='schedule_update', id=sched_id, amount=1))
         self.assertEqual(self.scheds()[0][4], 5)
 
+    def test_placeholders_come_from_the_payment_date(self):
+        sched_id = self.add(notes='rent {YYYY}/{MM}', due_date='2026-02-05')
+        self.run_op(self.enter(sched_id, notes='rent {YYYY}/{MM}', date='2026-02-03'))
+        self.assertEqual(self.rows()[0][2], 'rent 2026/02')
+        self.assertEqual(fx.q(self.db, 'SELECT NOTES FROM BILLSDEPOSITS_V1'), [('rent {YYYY}/{MM}',)])
+
     def test_preview_writes_nothing(self):
         sched_id = self.add()
         before = fx.sha(self.db)
@@ -415,6 +421,23 @@ class PageTests(EntryTestsBase):
 
     def test_amount_boxes_are_marked_for_sums(self):
         self.assertEqual(self.client.get('/recurring/new').text.count('data-calc'), 2)
+
+    def test_placeholders_on_the_pages(self):
+        sched_id = self.add_one(notes='rent {YYYY}/{MM}')
+        enter = self.client.get(f'/recurring/{sched_id}/enter').text
+        self.assertIn('data-template="rent {YYYY}/{MM}">rent 2026/01</textarea>', enter)
+        edit = self.client.get(f'/recurring/{sched_id}/edit').text
+        self.assertIn('>rent {YYYY}/{MM}</textarea>', edit)
+        self.assertIn('data-notes-preview>Will enter as: <strong>rent 2026/01</strong>', edit)
+        self.assertIn('data-notes-preview hidden>', self.client.get('/recurring/new').text)
+
+    def test_filled_notes_are_remembered_across_an_error(self):
+        sched_id = self.add_one(notes='rent {YYYY}/{MM}')
+        data = self.form(orig=self.orig(self.client.get(f'/recurring/{sched_id}/enter')), notes='rent 2026/01',
+                         notes_auto='rent 2026/01', date='')
+        r = self.client.post(f'/recurring/{sched_id}/enter', data=data)
+        self.assertEqual(r.status_code, 422)
+        self.assertIn('name="notes_auto" value="rent 2026/01"', r.text)
 
     def test_number_has_a_limit(self):
         r = self.client.post('/recurring/new', data=self.form(count='10000'))
