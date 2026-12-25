@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Favourite · MMEX Web UI{% endblock %}
+{% block content %}
+<section class="card narrow wide">
+  <h1>{{ 'Add' if wanted else 'Remove' }} {{ account.name }} {{ 'to' if wanted else 'from' }} favourites?</h1>
+  <p class="banner warn">This changes your MMEX file, so desktop and Android MMEX will show it too.</p>
+  <p class="small muted">It's backed up like any other write, and you can undo it in History.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="to" value="{{ 1 if wanted else 0 }}">
+    <div class="actions">
+      <button type="submit">{{ 'Add favourite' if wanted else 'Remove favourite' }}</button>
+      <a class="small" href="{{ url_for('pages.register', account_id=account.id) }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

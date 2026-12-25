@@ -176,7 +176,9 @@ def register(account_id):
                          text=text or None, limit=PAGE_SIZE, offset=(page - 1) * PAGE_SIZE)
     pages = max(1, -(-reg['total'] // PAGE_SIZE))
     account = d.ref.accounts[account_id]
-    return render_template('register.html', account=account, reg=reg, page=page, pages=pages,
+    favorite = (d.conn.execute('SELECT FAVORITEACCT FROM ACCOUNTLIST_V1 WHERE ACCOUNTID = ?',
+                               (account_id,)).fetchone()[0] or '').upper() == 'TRUE'
+    return render_template('register.html', favorite=favorite, account=account, reg=reg, page=page, pages=pages,
                            currency=d.currencies.get(account['currency']), banners=d.banners,
                            filters={'status': status, 'from': date_from or '', 'to': date_to or '', 'q': text},
                            status_filters=list(views.STATUS_FILTERS))

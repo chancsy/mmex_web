@@ -3,7 +3,7 @@
 {% block content %}
 {% set here = request.full_path if request.query_string else request.path %}
 <div class="heading">
-  <h1>{{ account.name }}{% if account.status != 'Open' %} <span class="chip">{{ account.status }}</span>{% endif %}</h1>
+  <h1>{% if can_write() %}{% set fav_label = 'Remove from MMEX favourites' if favorite else 'Add to MMEX favourites' %}<a class="favstar" href="{{ url_for('entry.favourite', account_id=account.id, to=0 if favorite else 1) }}" title="{{ fav_label }}" aria-label="{{ fav_label }}">{{ '★' if favorite else '☆' }}</a>{% elif favorite %}<span class="favstar" title="Favourite">★</span>{% endif %}{{ account.name }}{% if account.status != 'Open' %} <span class="chip">{{ account.status }}</span>{% endif %}</h1>
   {% if can_write() and account.status == 'Open' %}<a class="button" href="{{ url_for('entry.new', account=account.id, next=here) }}">+ New</a>{% endif %}
 </div>
 <section class="card totals">

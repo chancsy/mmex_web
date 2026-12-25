@@ -54,6 +54,9 @@ def summarize(events) -> str:
         elif e['kind'] == 'update':
             changed = [k for k in e['changed'] if k != 'id']
             parts.append(f'Edited {describe(e["after"])}' + (f' ({", ".join(changed)})' if changed else ''))
+        elif e['kind'] == 'account_favorite':
+            parts.append(f'{"Added" if e["favorite"] else "Removed"} {e["account"]} '
+                         f'{"to" if e["favorite"] else "from"} favourites')
         elif e['kind'] == 'flag':
             parts.append(f'Flagged {len(e["ids"])} row(s) in {e["account"]} as {e["status"]}')
         elif e['kind'] in ('schedule_add', 'schedule_update', 'schedule_delete'):
