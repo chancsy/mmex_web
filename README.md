@@ -430,6 +430,8 @@ MMEX_LIVE_DB=/path/to/your.mmb python -m unittest tests.test_schema -v
 
 ## Supporting a new MMEX schema version
 
+Supported schema: 21, last checked against upstream on 2026-12-25.
+
 1. Read the new `incremental_upgrade/database_version_N.sql` in
    [moneymanagerex/database](https://github.com/moneymanagerex/database).
 2. Copy that commit's `tables.sql` to `tests/schema/mmex_tables_vN.sql`, with
