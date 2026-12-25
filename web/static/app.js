@@ -191,12 +191,40 @@
     if (el('payee').value.trim().toLowerCase() in data.payees) payeeChosen();
   });
 
+  // Recurring: {YYYY} and {MM} in the notes come from the payment date.
+  function fill(text, date) {
+    return text.split('{YYYY}').join(date.slice(0, 4)).split('{MM}').join(date.slice(5, 7));
+  }
+  var notes = el('notes'), preview = form.querySelector('[data-notes-preview]');
+  // Entering one: the filled notes follow the date, until they're edited. The
+  // hidden notes_auto keeps what was filled in, across a page shown again.
+  var auto = el('notes_auto');
+  var same = function (a, b) { return a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n'); };
+  function notesFollowDate() {
+    var date = el('date').value;
+    if (!date) {
+      if (preview) preview.hidden = true;
+      return;
+    }
+    if (auto && notes.dataset.template !== undefined && same(notes.value, auto.value)) {
+      auto.value = notes.value = fill(notes.dataset.template, date);
+    }
+    if (preview) {
+      var shown = fill(notes.value, date);
+      preview.hidden = shown === notes.value;
+      preview.querySelector('strong').textContent = shown;
+    }
+  }
+  form.addEventListener('input', notesFollowDate);
+  form.addEventListener('change', notesFollowDate);
+
   form.querySelectorAll('[data-days]').forEach(function (button) {
     button.addEventListener('click', function () {
       var d = new Date();
       d.setDate(d.getDate() + Number(button.dataset.days));
       var pad = function (n) { return String(n).padStart(2, '0'); };
       el('date').value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      el('date').dispatchEvent(new Event('change', { bubbles: true }));
     });
   });
 
