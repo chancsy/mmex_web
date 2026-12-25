@@ -3,14 +3,16 @@ The pages that write are in entry.py."""
 
 import datetime
 import os
+import re
 import sqlite3
 
 from flask import Blueprint, abort, current_app, g, render_template, request
 
-from engine import core, dbfile, reports, schedules, views
+from engine import core, dbfile, reports, schedules, search as finder, views
 from engine.schema import SchemaError, check
 
 from .auth import login_required
+from .store import report_config
 
 bp = Blueprint('pages', __name__)
 PAGE_SIZE = 100
@@ -180,6 +182,87 @@ def register(account_id):
                            currency=d.currencies.get(account['currency']), banners=d.banners,
                            filters={'status': status, 'from': date_from or '', 'to': date_to or '', 'q': text},
                            status_filters=list(views.STATUS_FILTERS))
+
+
+def _text_arg(name) -> str:
+    """A search field's text. Too long is refused, not cut: these match whole texts."""
+    text = request.args.get(name, '').strip()
+    if len(text) > 1000:
+        abort(400, f'{name} is too long to search for')
+    return text
+
+
+def _amount_arg(name) -> str:
+    """An amount from the address, without thousands commas; '' when not given."""
+    text = request.args.get(name, '').strip().replace(',', '')
+    if text and not re.fullmatch(r'\d{1,15}(\.\d*)?|\.\d+', text, re.ASCII):
+        abort(400, f'{name} must be an amount')
+    return text
+
+
+@bp.route('/search')
+@login_required
+def search():
+    d = db()
+    args = request.args
+    f = {'q': args.get('q', '').strip()[:100], 'from': _date_arg('from') or '', 'to': _date_arg('to') or '',
+         'account': args.get('account', type=int), 'type': args.get('type', ''),
+         'status': args.get('status', 'all'), 'cat': args.get('cat', ''),
+         'payee': _text_arg('payee'), 'notes': _text_arg('notes'), 'tag': _text_arg('tag'),
+         'min': _amount_arg('min'), 'max': _amount_arg('max')}
+    if f['status'] not in views.STATUS_FILTERS:
+        abort(400, 'unknown status filter')
+    if f['type'] and f['type'] not in finder.TYPES:
+        abort(400, 'unknown type')
+    if f['account'] is not None and f['account'] not in d.ref.accounts:
+        abort(404)
+    try:
+        page = max(1, int(args.get('page', '1')))
+    except ValueError:
+        abort(400, 'page must be a number')
+    # Opened from a figure in the By category report: its rules, not the form's.
+    report = args.get('report') == '1'
+    if not report:  # a report's link carries the category's own path, as it is
+        f['cat'] = f['cat'].strip()[:200]
+    exact = args.get('exact') == '1'
+    if report and not (f['cat'] and f['from'] and f['to']):
+        abort(400, 'a report search needs cat, from and to')
+    f['more'] = bool(f['from'] or f['to'] or f['account'] or f['type'] or f['cat'] or f['status'] != 'all'
+                     or f['payee'] or f['notes'] or f['tag'] or f['min'] or f['max'])
+    asked = bool(f['q'] or f['more'])
+
+    rows, totals = [], None
+    if report:
+        types = {r[0]: r[1] for r in d.conn.execute('SELECT ACCOUNTID, ACCOUNTTYPE FROM ACCOUNTLIST_V1')}
+        cfg = report_config(current_app.config['MMEX_STORE'].prefs(), types)
+        rows, totals = finder.report_entries(d.conn, d.ref, f['from'], f['to'], f['cat'], exact=exact,
+                                             ignored=cfg['ignored'])
+    elif asked:
+        rows = finder.search(d.conn, d.ref, text=f['q'], date_from=f['from'] or None, date_to=f['to'] or None,
+                             account_id=f['account'], kind=f['type'] or None, status=f['status'],
+                             category=f['cat'] or None, payee=f['payee'], notes=f['notes'], tag=f['tag'],
+                             amount_min=float(f['min']) if f['min'] else None,
+                             amount_max=float(f['max']) if f['max'] else None)
+        totals = finder.totals(d.conn, rows)
+    total = len(rows)
+    pages = max(1, -(-total // PAGE_SIZE))
+    rows = rows[(page - 1) * PAGE_SIZE:page * PAGE_SIZE]
+    split_shown = any('counted' in v or (report and v['split']) for v in rows)
+    for v in rows:
+        v['currency'] = d.currencies.get(d.ref.accounts.get(v['account_id'], {}).get('currency'))
+    # The pager keeps the filters, and nothing else from the address.
+    link = {k: args[k] for k in ('q', 'from', 'to', 'account', 'type', 'status', 'cat', 'exact', 'report',
+                                 'payee', 'notes', 'tag', 'min', 'max') if k in args}
+    paths = sorted((d.ref.category_path(c) for c in d.ref.categories), key=str.lower)
+    return render_template(
+        'search.html', f=f, asked=asked, report=report, exact=exact, rows=rows, totals=totals, total=total,
+        page=page, pages=pages, args=link, split_shown=split_shown, banners=d.banners, categories=paths,
+        subcategories=any(p.startswith(f['cat'] + core.CATEG_DELIM) for p in paths),
+        accounts=sorted(d.ref.accounts.values(), key=lambda a: a['name'].lower()),
+        types=finder.TYPES, status_filters=list(views.STATUS_FILTERS),
+        payees=sorted((p['name'] for p in d.ref.payees.values()), key=str.lower),
+        tags=sorted((t['name'] for t in d.ref.tags.values()), key=str.lower),
+        base=d.currencies.get(views.base_currency(d.conn)))
 
 
 @bp.route('/recent')

@@ -335,6 +335,7 @@ def categories():
         spend = spend[:9] + [{'name': f'Other ({len(spend) - 9})', 'value': sum(x['value'] for x in spend[9:])}]
     chart = {'kind': 'hbar', 'secret': False, 'name': 'Spending', 'items': spend} if spend else None
     return render_template('reports_categories.html', tops=tops, months=ms, total=total, span=span,
+                           ends={ym: R.month_end(ym) for ym in ms},
                            **_common(d, chart=chart))
 
 

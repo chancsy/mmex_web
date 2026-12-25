@@ -1,9 +1,11 @@
 {% extends 'base.html' %}
 {% from '_reports.html' import tabs, delta, span_form, chart_figure, spark %}
 {% block title %}By category · Reports · MMEX Web UI{% endblock %}
-{% macro cells(node) %}
-<td class="sparkcell">{{ spark(node.months | spark_points(months)) }}</td>{% for ym in months %}{% set v = node.months.get(ym, 0) %}<td class="num {{ 'neg' if v < -0.005 else 'pos' if v > 0.005 }}">{{ v | money(base) if v | abs > 0.005 else '' }}</td>{% endfor %}
-<td class="num strong">{{ delta(node.total, base, hide=False) }}</td><td class="num">{{ (node.total / months | length) | money(base) }}</td>
+{# Each amount opens Search on the entries behind it: the category with its
+   subcategories, or with exact just itself. #}
+{% macro cells(node, path, exact, months, ends, base) %}
+<td class="sparkcell">{{ spark(node.months | spark_points(months)) }}</td>{% for ym in months %}{% set v = node.months.get(ym, 0) %}<td class="num {{ 'neg' if v < -0.005 else 'pos' if v > 0.005 }}">{% if v | abs > 0.005 %}<a class="drill" href="{{ url_for('pages.search', report=1, cat=path, exact=1 if exact else None, **{'from': ym ~ '-01', 'to': ends[ym]}) }}">{{ v | money(base) }}</a>{% endif %}</td>{% endfor %}
+<td class="num strong">{% if node.total | abs > 0.005 %}<a class="drill" href="{{ url_for('pages.search', report=1, cat=path, exact=1 if exact else None, **{'from': months[0] ~ '-01', 'to': ends[months[-1]]}) }}">{{ delta(node.total, base, hide=False) }}</a>{% else %}{{ delta(node.total, base, hide=False) }}{% endif %}</td><td class="num">{{ (node.total / months | length) | money(base) }}</td>
 {% endmacro %}
 {% block content %}
 <div class="heading"><h1>By category</h1>
@@ -15,12 +17,12 @@
   <thead><tr><th>Category</th><th><span class="visually-hidden">Trend</span></th>{% for ym in months %}<th>{{ ym | ym }}</th>{% endfor %}<th>Total</th><th>Average</th></tr></thead>
   {% for t in tops %}
   <tbody class="grp">
-    <tr class="gh"><th scope="rowgroup">{% if t.children %}<button type="button" class="link gtoggle" aria-expanded="true">{{ t.name }}</button>{% else %}<span class="gname">{{ t.name }}</span>{% endif %}</th>{{ cells(t) }}</tr>
-    {% for k in t.children %}<tr class="sub"><th scope="row">{{ k.name }}</th>{{ cells(k) }}</tr>{% endfor %}
+    <tr class="gh"><th scope="rowgroup">{% if t.children %}<button type="button" class="link gtoggle" aria-expanded="true">{{ t.name }}</button>{% else %}<span class="gname">{{ t.name }}</span>{% endif %}</th>{{ cells(t, t.name, False, months, ends, base) }}</tr>
+    {% for k in t.children %}<tr class="sub"><th scope="row">{{ k.name }}</th>{{ cells(k, k.path, True, months, ends, base) }}</tr>{% endfor %}
   </tbody>
   {% endfor %}
   <tfoot><tr><th scope="row">Net</th><td></td>{% for ym in months %}<td class="num">{{ delta(total[ym], base, hide=False) }}</td>{% endfor %}
     {% set all = total.values() | sum %}<td class="num strong">{{ delta(all, base, hide=False) }}</td><td class="num">{{ (all / months | length) | money(base) }}</td></tr></tfoot>
 </table></div>
-<p class="small muted">Signed: income is positive, spending negative, in {{ base.symbol if base else 'the base currency' }} at the rate on each row's date. Tap a category to show its subcategories; the small line beside each is its trend over the range. The chart is spending only (categories that are negative overall). Transfers and ignored accounts are left out.</p>
+<p class="small muted">Signed: income is positive, spending negative, in {{ base.symbol if base else 'the base currency' }} at the rate on each row's date. Tap an amount to see the entries behind it, or a category to show its subcategories; the small line beside each is its trend over the range. The chart is spending only (categories that are negative overall). Transfers and ignored accounts are left out.</p>
 {% endblock %}

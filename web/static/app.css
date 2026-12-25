@@ -237,6 +237,17 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); bor
 .history > li:first-child { border-top: 0; }
 .history .hrow { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .history .date { font-size: .85rem; color: var(--muted); }
+/* search: the extra filters on their own line */
+.filters .morefilters { flex-basis: 100%; min-width: 0; }
+.filters .morefilters summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+.filters .morefilters > div { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; margin-top: .6rem; }
+.filters .morefilters label, .filters .morefilters select, .filters .morefilters input { min-width: 0; max-width: 100%; }
+.filters .morefilters .hint { flex-basis: 100%; margin: -.3rem 0 0; color: var(--muted); font-size: .8rem; }
+.filters .morefilters .pair { display: flex; flex-basis: 100%; min-width: 0; gap: .6rem; }
+.filters .morefilters .pair label { flex: 1 1 0; }
+.filters .morefilters .pair input { width: 100%; }
+/* report figures that open the entries behind them */
+table.report a.drill { color: inherit; display: block; text-decoration: underline dotted var(--muted); text-underline-offset: .2em; }
 /* recurring */
 .chip.due { background: var(--warn-bg); color: var(--warn-text); font-weight: 650; }
 .sched .actions { margin-top: .4rem; gap: 1rem; }
@@ -279,13 +290,14 @@ form.settings input.year-input { width: 7em; margin-left: .4rem; }
 
 /* the eye: hide balances */
 .brandline { display: inline-flex; align-items: center; gap: .4rem; }
-button.eye, button.theme {
+button.eye, button.theme, a.iconlink {
   display: inline-flex; align-items: center; justify-content: center; width: 2.1rem; height: 2.1rem;
   padding: 0; border: 0; border-radius: 99px; background: transparent; color: var(--muted); cursor: pointer;
 }
-button.eye:hover, button.theme:hover { background: var(--chip); color: var(--text); }
-button.eye:focus-visible, button.theme:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-button.eye svg, button.theme svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+button.eye:hover, button.theme:hover, a.iconlink:hover { background: var(--chip); color: var(--text); }
+a.iconlink[aria-current="page"] { color: var(--accent); background: var(--chip); }
+button.eye:focus-visible, button.theme:focus-visible, a.iconlink:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.eye svg, button.theme svg, a.iconlink svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 button.eye .eye-shut, html.masked button.eye .eye-open { display: none; }
 html.masked button.eye .eye-shut { display: inline; }
 button.eye.failed { color: var(--neg); }

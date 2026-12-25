@@ -408,7 +408,7 @@ def flows(conn, ref, date_from, date_to, ignored=()) -> list:
         sign = 1 if code == 'Deposit' else -1
         kind = 'income' if code == 'Deposit' else 'expense'
         for c, amt in splits.get(tid) or [(cat, amount or 0)]:
-            out.append({'month': day[:7], 'account': acct, 'category': c, 'path': ref.category_path(c) or NO_CATEGORY,
+            out.append({'id': tid, 'month': day[:7], 'account': acct, 'category': c, 'path': ref.category_path(c) or NO_CATEGORY,
                         'kind': kind, 'amount': sign * amt * rate})
     return out
 
@@ -442,7 +442,7 @@ def by_category(lines, month_list) -> list:
             continue
         top, _, rest = x['path'].partition(':')
         t = tops.setdefault(top, {'name': top, 'months': {}, 'total': 0.0, 'kids': {}})
-        k = t['kids'].setdefault(rest, {'name': rest or '(itself)', 'months': {}, 'total': 0.0})
+        k = t['kids'].setdefault(rest, {'name': rest or '(itself)', 'path': x['path'], 'months': {}, 'total': 0.0})
         for node in (t, k):
             node['months'][x['month']] = node['months'].get(x['month'], 0.0) + x['amount']
             node['total'] += x['amount']
